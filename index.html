@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AttendEase - Multi-School Attendance Platform</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+--primary:#4f46e5;--primary-dark:#3730a3;--primary-light:#818cf8;--primary-bg:#eef2ff;
+--success:#16a34a;--success-bg:#dcfce7;--danger:#dc2626;--danger-bg:#fee2e2;
+--warning:#f59e0b;--warning-bg:#fef3c7;--gray-50:#f9fafb;--gray-100:#f3f4f6;
+--gray-200:#e5e7eb;--gray-300:#d1d5db;--gray-400:#9ca3af;--gray-500:#6b7280;
+--gray-600:#4b5563;--gray-700:#374151;--gray-800:#1f2937;--gray-900:#111827;
+--trash:#7c3aed;--trash-bg:#f5f3ff;--trash-light:#c4b5fd;
+--radius:10px;--shadow:0 1px 3px rgba(0,0,0,.1),0 1px 2px rgba(0,0,0,.06);
+--shadow-md:0 4px 6px rgba(0,0,0,.07),0 2px 4px rgba(0,0,0,.06);
+--shadow-lg:0 10px 15px rgba(0,0,0,.1),0 4px 6px rgba(0,0,0,.05);
+}
+html,body{height:100%;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--gray-50);color:var(--gray-800)}
+body{display:flex;flex-direction:column;overflow:hidden}
+
+/* Login Screen */
+.login-screen{display:flex;align-items:center;justify-content:center;height:100%;background:linear-gradient(135deg,#4f46e5 0%,#7c3aed 100%);padding:20px}
+.login-card{background:#fff;border-radius:16px;padding:40px 32px;width:100%;max-width:400px;box-shadow:var(--shadow-lg)}
+.login-card .logo{text-align:center;margin-bottom:24px}
+.login-card .logo .icon{font-size:48px;display:block;margin-bottom:8px}
+.login-card .logo h1{font-size:24px;color:var(--primary)}
+.login-card .logo p{color:var(--gray-500);font-size:13px;margin-top:4px}
+.login-card label{display:block;font-size:13px;font-weight:600;color:var(--gray-700);margin-bottom:6px}
+.login-card .field{margin-bottom:16px}
+.login-card select,.login-card input{width:100%;padding:10px 12px;border:1.5px solid var(--gray-200);border-radius:8px;font-size:14px;outline:none;transition:.2s}
+.login-card select:focus,.login-card input:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(79,70,229,.1)}
+.login-btn{width:100%;padding:12px;background:var(--primary);color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:600;cursor:pointer;transition:.2s;margin-top:8px;position:relative;overflow:hidden}
+.login-btn:hover:not(:disabled){background:var(--primary-dark)}
+.login-btn:disabled{opacity:.7;cursor:not-allowed}
+.login-btn.loading::after{content:'';position:absolute;inset:0;background:rgba(255,255,255,.15);animation:btnPulse .8s ease infinite alternate}
+@keyframes btnPulse{from{opacity:0}to{opacity:1}}
+/* Login error / hint box */
+.login-error{display:none;margin-top:12px;padding:10px 14px;border-radius:8px;font-size:12px;font-weight:600;line-height:1.5}
+.login-error.show{display:block}
+.login-error.error{background:var(--danger-bg);color:var(--danger);border:1px solid #fca5a5}
+.login-error.info{background:var(--primary-bg);color:var(--primary-dark);border:1px solid var(--primary-light)}
+/* Shake animation on failed login */
+@keyframes shake{0%,100%{transform:translateX(0)}20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.shake{animation:shake .4s ease}
+/* Field error highlight */
+.login-card input.field-error,.login-card select.field-error{border-color:var(--danger);box-shadow:0 0 0 3px rgba(220,38,38,.1)}
+
+/* App Layout */
+.app{display:none;flex-direction:column;height:100%;overflow:hidden}
+.app.active{display:flex}
+.login-screen.hidden{display:none}
+
+/* Top Bar */
+.topbar{background:#fff;border-bottom:1px solid var(--gray-200);padding:10px 16px;display:flex;align-items:center;gap:12px;min-height:56px;z-index:10}
+.topbar .menu-btn{background:none;border:none;font-size:22px;cursor:pointer;display:none;padding:4px}
+.topbar .school-badge{display:flex;align-items:center;gap:8px}
+.topbar .school-badge .school-icon{width:32px;height:32px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:18px}
+.topbar .school-info h2{font-size:14px;font-weight:700;color:var(--gray-800)}
+.topbar .school-info span{font-size:11px;color:var(--gray-500)}
+.topbar .spacer{flex:1}
+.topbar .user-pill{display:flex;align-items:center;gap:6px;background:var(--gray-100);padding:6px 12px;border-radius:20px;font-size:12px;font-weight:600;color:var(--gray-700)}
+.topbar .user-pill .avatar{font-size:16px}
+.logout-btn{background:none;border:none;font-size:16px;cursor:pointer;padding:4px 8px;border-radius:6px}
+.logout-btn:hover{background:var(--gray-100)}
+
+/* Layout */
+.main-layout{display:flex;flex:1;overflow:hidden}
+
+/* Sidebar */
+.sidebar{width:220px;background:#fff;border-right:1px solid var(--gray-200);display:flex;flex-direction:column;overflow-y:auto;flex-shrink:0;transition:transform .3s}
+.sidebar nav{padding:8px}
+.sidebar .nav-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:13px;font-weight:500;color:var(--gray-600);transition:.15s;margin-bottom:2px;position:relative}
+.sidebar .nav-item:hover{background:var(--gray-100);color:var(--gray-800)}
+.sidebar .nav-item.active{background:var(--primary-bg);color:var(--primary);font-weight:600}
+.sidebar .nav-item.trash-nav:hover{background:var(--trash-bg);color:var(--trash)}
+.sidebar .nav-item.trash-nav.active{background:var(--trash-bg);color:var(--trash)}
+.sidebar .nav-item .nav-icon{font-size:18px;width:24px;text-align:center}
+.sidebar .nav-section{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--gray-400);padding:16px 12px 6px}
+.trash-count-badge{position:absolute;right:10px;top:50%;transform:translateY(-50%);background:var(--trash);color:#fff;font-size:10px;font-weight:700;min-width:18px;height:18px;border-radius:9px;display:flex;align-items:center;justify-content:center;padding:0 4px;display:none}
+.trash-count-badge.visible{display:flex}
+
+/* Content */
+.content{flex:1;overflow-y:auto;padding:20px;background:var(--gray-50)}
+
+/* Cards */
+.card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:20px;margin-bottom:16px}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:8px}
+.card-header h3{font-size:16px;font-weight:700;color:var(--gray-800)}
+
+/* Stats Row */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:20px}
+.stat-card{background:#fff;border-radius:var(--radius);box-shadow:var(--shadow);padding:16px;text-align:center}
+.stat-card .stat-icon{font-size:28px;margin-bottom:6px}
+.stat-card .stat-value{font-size:24px;font-weight:800;color:var(--gray-800)}
+.stat-card .stat-label{font-size:11px;color:var(--gray-500);margin-top:2px;font-weight:500}
+
+/* Buttons */
+.btn{padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;border:none;cursor:pointer;transition:.15s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-dark)}
+.btn-success{background:var(--success);color:#fff}
+.btn-success:hover{background:#15803d}
+.btn-danger{background:var(--danger);color:#fff}
+.btn-danger:hover{background:#b91c1c}
+.btn-outline{background:#fff;border:1.5px solid var(--gray-200);color:var(--gray-700)}
+.btn-outline:hover{border-color:var(--primary);color:var(--primary)}
+.btn-trash{background:var(--trash-bg);border:1.5px solid var(--trash-light);color:var(--trash)}
+.btn-trash:hover{background:var(--trash);color:#fff}
+.btn-sm{padding:6px 10px;font-size:12px}
+.btn-xs{padding:4px 8px;font-size:11px;border-radius:6px}
+
+/* Attendance Grid */
+.attendance-controls{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center}
+.attendance-controls select,.attendance-controls input{padding:8px 12px;border:1.5px solid var(--gray-200);border-radius:8px;font-size:13px;outline:none}
+.attendance-controls select:focus,.attendance-controls input:focus{border-color:var(--primary)}
+.student-list{display:flex;flex-direction:column;gap:6px}
+.student-row{display:flex;align-items:center;padding:10px 14px;background:var(--gray-50);border-radius:8px;gap:12px;transition:.15s}
+.student-row:hover{background:var(--gray-100)}
+.student-row .snum{font-size:12px;color:var(--gray-400);width:24px;text-align:center;font-weight:600}
+.student-row .sname{flex:1;font-size:14px;font-weight:500}
+.student-row .status-btns{display:flex;gap:6px}
+.status-btn{width:36px;height:36px;border-radius:50%;border:2px solid var(--gray-200);background:#fff;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s}
+.status-btn:hover{transform:scale(1.1)}
+.status-btn.present{border-color:var(--success);background:var(--success-bg);color:var(--success)}
+.status-btn.absent{border-color:var(--danger);background:var(--danger-bg);color:var(--danger)}
+.status-btn.late{border-color:var(--warning);background:var(--warning-bg);color:var(--warning)}
+
+/* Table */
+.table-wrap{overflow-x:auto;margin:-4px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--gray-100)}
+th{font-weight:600;color:var(--gray-500);font-size:11px;text-transform:uppercase;letter-spacing:.03em;background:var(--gray-50)}
+td{color:var(--gray-700)}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:600}
+.badge-green{background:var(--success-bg);color:var(--success)}
+.badge-red{background:var(--danger-bg);color:var(--danger)}
+.badge-yellow{background:var(--warning-bg);color:#b45309}
+.badge-purple{background:var(--trash-bg);color:var(--trash)}
+
+/* Forms */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-grid .full{grid-column:1/-1}
+.form-group{margin-bottom:12px}
+.form-group label{display:block;font-size:12px;font-weight:600;color:var(--gray-600);margin-bottom:4px}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:8px 12px;border:1.5px solid var(--gray-200);border-radius:8px;font-size:13px;outline:none}
+.form-group input:focus,.form-group select:focus{border-color:var(--primary)}
+
+/* Modal */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.4);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+.modal-overlay.show{display:flex}
+.modal{background:#fff;border-radius:14px;padding:24px;width:100%;max-width:460px;max-height:80vh;overflow-y:auto;box-shadow:var(--shadow-lg)}
+.modal h3{font-size:18px;margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.modal-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+
+/* Toasts */
+.toast-container{position:fixed;top:16px;right:16px;z-index:200;display:flex;flex-direction:column;gap:8px}
+.toast{padding:12px 20px;border-radius:10px;font-size:13px;font-weight:600;color:#fff;box-shadow:var(--shadow-md);animation:slideIn .3s ease;display:flex;align-items:center;gap:8px}
+.toast-success{background:var(--success)}
+.toast-error{background:var(--danger)}
+.toast-restore{background:var(--trash)}
+@keyframes slideIn{from{transform:translateX(100%);opacity:0}to{transform:translateX(0);opacity:1}}
+
+/* Bulk Actions */
+.bulk-bar{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.bulk-bar span{font-size:12px;color:var(--gray-500);font-weight:500}
+
+/* Progress */
+.progress-bar{height:8px;background:var(--gray-200);border-radius:4px;overflow:hidden;margin-top:6px}
+.progress-fill{height:100%;border-radius:4px;transition:width .5s ease}
+
+/* Tabs */
+.tabs{display:flex;gap:0;border-bottom:2px solid var(--gray-200);margin-bottom:16px}
+.tab{padding:8px 16px;font-size:13px;font-weight:600;cursor:pointer;color:var(--gray-500);border-bottom:2px solid transparent;margin-bottom:-2px;transition:.15s}
+.tab.active{color:var(--primary);border-bottom-color:var(--primary)}
+.tab:hover{color:var(--gray-800)}
+
+/* ============================================================
+   RECYCLE BIN STYLES
+   ============================================================ */
+
+/* Soft-delete row animation */
+@keyframes trashFade {
+  0%   { opacity: 1; transform: scale(1); }
+  40%  { opacity: .6; transform: scale(.98) translateX(6px); }
+  100% { opacity: 0; transform: scale(.94) translateX(24px); max-height: 0; padding: 0; margin: 0; }
+}
+.trashing { animation: trashFade .45s ease forwards; overflow: hidden; }
+
+/* Restore animation */
+@keyframes restoreIn {
+  from { opacity: 0; transform: scale(.95) translateX(-10px); }
+  to   { opacity: 1; transform: scale(1) translateX(0); }
+}
+.restoring { animation: restoreIn .35s ease forwards; }
+
+/* Trash page */
+.trash-header-bar {
+  display: flex; align-items: center; justify-content: space-between;
+  flex-wrap: wrap; gap: 12px; margin-bottom: 20px;
+}
+.trash-title { display: flex; align-items: center; gap: 10px; }
+.trash-title h2 { font-size: 20px; font-weight: 800; }
+.trash-title .subtitle { font-size: 13px; color: var(--gray-500); }
+
+.trash-filter-bar {
+  display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px;
+}
+.trash-filter-btn {
+  padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600;
+  border: 1.5px solid var(--gray-200); background: #fff; cursor: pointer;
+  color: var(--gray-600); transition: .15s;
+}
+.trash-filter-btn:hover { border-color: var(--trash-light); color: var(--trash); }
+.trash-filter-btn.active { background: var(--trash); color: #fff; border-color: var(--trash); }
+
+.trash-item {
+  display: flex; align-items: center; gap: 12px; padding: 14px 16px;
+  background: #fff; border: 1.5px solid var(--gray-200); border-radius: 10px;
+  margin-bottom: 8px; transition: border-color .15s, box-shadow .15s;
+}
+.trash-item:hover { border-color: var(--trash-light); box-shadow: 0 2px 8px rgba(124,58,237,.08); }
+.trash-item-icon {
+  width: 40px; height: 40px; border-radius: 10px; background: var(--trash-bg);
+  display: flex; align-items: center; justify-content: center; font-size: 20px;
+  flex-shrink: 0;
+}
+.trash-item-info { flex: 1; min-width: 0; }
+.trash-item-name { font-size: 14px; font-weight: 600; color: var(--gray-800); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.trash-item-meta { font-size: 11px; color: var(--gray-500); margin-top: 2px; }
+.trash-item-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+/* Countdown pill */
+.expiry-pill {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border-radius: 10px; font-size: 10px; font-weight: 600;
+}
+.expiry-pill.safe { background: var(--success-bg); color: var(--success); }
+.expiry-pill.warn { background: var(--warning-bg); color: #b45309; }
+.expiry-pill.critical { background: var(--danger-bg); color: var(--danger); }
+
+/* Empty trash state */
+.trash-empty {
+  text-align: center; padding: 60px 20px;
+  background: #fff; border-radius: var(--radius); box-shadow: var(--shadow);
+}
+.trash-empty-icon { font-size: 64px; margin-bottom: 12px; filter: grayscale(.3); }
+.trash-empty h3 { font-size: 18px; font-weight: 700; color: var(--gray-600); margin-bottom: 6px; }
+.trash-empty p { font-size: 13px; color: var(--gray-400); }
+
+/* Confirm danger modal */
+.danger-modal { border-top: 4px solid var(--danger); }
+.danger-modal h3 { color: var(--danger); }
+
+/* Undo snackbar */
+.undo-snack {
+  position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px);
+  background: var(--gray-900); color: #fff; padding: 12px 20px; border-radius: 10px;
+  font-size: 13px; font-weight: 600; display: flex; align-items: center; gap: 12px;
+  box-shadow: var(--shadow-lg); z-index: 300;
+  transition: transform .3s cubic-bezier(.34,1.56,.64,1);
+}
+.undo-snack.show { transform: translateX(-50%) translateY(0); }
+.undo-btn { background: var(--primary-light); color: #fff; border: none; padding: 4px 12px; border-radius: 6px; font-size: 12px; font-weight: 700; cursor: pointer; }
+.undo-btn:hover { background: var(--primary); }
+
+/* Responsive */
+@media(max-width:768px){
+.sidebar{position:fixed;left:0;top:56px;bottom:0;z-index:50;transform:translateX(-100%);box-shadow:var(--shadow-lg)}
+.sidebar.open{transform:translateX(0)}
+.topbar .menu-btn{display:block}
+.content{padding:14px}
+.stats-row{grid-template-columns:repeat(2,1fr);gap:8px}
+.form-grid{grid-template-columns:1fr}
+.overlay-bg{position:fixed;inset:0;top:56px;background:rgba(0,0,0,.3);z-index:40;display:none}
+.overlay-bg.show{display:block}
+.trash-item { flex-wrap: wrap; }
+.trash-item-actions { width: 100%; justify-content: flex-end; }
+}
+
+/* Empty State */
+.empty-state{text-align:center;padding:40px 20px;color:var(--gray-400)}
+.empty-state .empty-icon{font-size:48px;margin-bottom:12px}
+.empty-state p{font-size:14px}
+
+/* Attendance saved animation */
+.save-flash{animation:flash .4s ease}
+@keyframes flash{0%{background:var(--success-bg)}100%{background:var(--gray-50)}}
+
+/* scrollbar */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--gray-300);border-radius:3px}
+</style>
+</head>
+<body>
+
+<!-- Login Screen -->
+<div class="login-screen" id="loginScreen">
+<div class="login-card">
+<div class="logo">
+<span class="icon">📋✨</span>
+<h1>AttendEase</h1>
+<p>Multi-School Attendance Platform</p>
+</div>
+<div class="field">
+<label>Select School</label>
+<select id="loginSchool">
+<option value="greenwood">🏫 Greenwood Academy</option>
+<option value="sunrise">🌅 Sunrise International</option>
+<option value="stmarys">⛪ St. Mary's School</option>
+</select>
+</div>
+<div class="field">
+<label>Email</label>
+<input type="email" id="loginEmail" placeholder="you@school.edu" autocomplete="email" oninput="clearLoginError()">
+</div>
+<div class="field">
+<label>Password</label>
+<input type="password" id="loginPass" placeholder="••••••••" autocomplete="current-password" oninput="clearLoginError()" onkeydown="if(event.key==='Enter')doLogin()">
+</div>
+<button class="login-btn" id="loginBtn" onclick="doLogin()">🔐 Sign In</button>
+<div class="login-error" id="loginError"></div>
+<div style="margin-top:16px;padding:12px;background:var(--gray-50);border-radius:8px;border:1px solid var(--gray-200)">
+<p style="font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--gray-400);margin-bottom:8px">Quick Login (Demo)</p>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px" id="quickLogins"></div>
+</div>
+</div>
+</div>
+
+<!-- App -->
+<div class="app" id="app">
+<div class="topbar">
+<button class="menu-btn" onclick="toggleSidebar()">☰</button>
+<div class="school-badge">
+<div class="school-icon" id="schoolIcon" style="background:var(--primary-bg)">🏫</div>
+<div class="school-info">
+<h2 id="schoolName">Greenwood Academy</h2>
+<span id="schoolSub">greenwood.attendease.app</span>
+</div>
+</div>
+<div class="spacer"></div>
+<div class="user-pill">
+<span class="avatar" id="userAvatar">👔</span>
+<span id="userName">Admin</span>
+</div>
+<button class="logout-btn" onclick="doLogout()" title="Logout">🚪</button>
+</div>
+
+<div class="overlay-bg" id="overlayBg" onclick="toggleSidebar()"></div>
+
+<div class="main-layout">
+<div class="sidebar" id="sidebar">
+<nav>
+<div class="nav-section">Main</div>
+<div class="nav-item active" data-page="dashboard" onclick="navigate('dashboard',this)">
+<span class="nav-icon">📊</span> Dashboard
+</div>
+<div class="nav-item" data-page="attendance" onclick="navigate('attendance',this)">
+<span class="nav-icon">✅</span> Attendance
+</div>
+<div class="nav-item" data-page="reports" onclick="navigate('reports',this)">
+<span class="nav-icon">📈</span> Reports
+</div>
+<div class="nav-section">Manage</div>
+<div class="nav-item admin-only" data-page="classes" onclick="navigate('classes',this)">
+<span class="nav-icon">🏛️</span> Classes
+</div>
+<div class="nav-item admin-only" data-page="students" onclick="navigate('students',this)">
+<span class="nav-icon">🎒</span> Students
+</div>
+<div class="nav-item admin-only" data-page="teachers" onclick="navigate('teachers',this)">
+<span class="nav-icon">👩‍🏫</span> Teachers
+</div>
+<div class="nav-section admin-only">System</div>
+<div class="nav-item admin-only trash-nav" data-page="trash" onclick="navigate('trash',this)">
+<span class="nav-icon">🗑️</span> Recycle Bin
+<span class="trash-count-badge" id="trashCountBadge">0</span>
+</div>
+<div class="nav-item admin-only" data-page="settings" onclick="navigate('settings',this)">
+<span class="nav-icon">⚙️</span> School Settings
+</div>
+</nav>
+</div>
+
+<div class="content" id="content"></div>
+</div>
+</div>
+
+<!-- Modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="if(event.target===this)closeModal()">
+<div class="modal" id="modalContent"></div>
+</div>
+
+<!-- Toast -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- Undo Snackbar -->
+<div class="undo-snack" id="undoSnack">
+<span id="undoMsg">Item moved to trash</span>
+<button class="undo-btn" onclick="undoLastTrash()">↩ Undo</button>
+</div>
+
+<script>
+// ============================================================
+//  DATA STORE
+// ============================================================
+const DB = {
+  schools: {
+    greenwood: { name: 'Greenwood Academy', icon: '🏫', color: '#4f46e5', subdomain: 'greenwood.attendease.app' },
+    sunrise:   { name: 'Sunrise International', icon: '🌅', color: '#0891b2', subdomain: 'sunrise.attendease.app' },
+    stmarys:   { name: "St. Mary's School", icon: '⛪', color: '#7c3aed', subdomain: 'stmarys.attendease.app' }
+  },
+  classes: {
+    greenwood: [
+      {id:'c1',name:'Class 1',section:'A',teacher:'Mrs. Sharma'},
+      {id:'c2',name:'Class 2',section:'A',teacher:'Mr. Patel'},
+      {id:'c3',name:'Class 3',section:'A',teacher:'Ms. Gupta'},
+      {id:'c4',name:'Class 3',section:'B',teacher:'Mr. Singh'},
+      {id:'c5',name:'Class 4',section:'A',teacher:'Mrs. Khan'},
+      {id:'c6',name:'Class 5',section:'A',teacher:'Mr. Rao'}
+    ],
+    sunrise: [
+      {id:'c1',name:'Grade 1',section:'Alpha',teacher:'Ms. Lee'},
+      {id:'c2',name:'Grade 2',section:'Alpha',teacher:'Mr. Chen'},
+      {id:'c3',name:'Grade 3',section:'Alpha',teacher:'Mrs. Wang'}
+    ],
+    stmarys: [
+      {id:'c1',name:'Year 1',section:'Rose',teacher:'Sr. Mary'},
+      {id:'c2',name:'Year 2',section:'Lily',teacher:'Mr. Thomas'},
+      {id:'c3',name:'Year 3',section:'Daisy',teacher:'Mrs. Joseph'}
+    ]
+  },
+  students: {
+    greenwood: {
+      c1:[{id:'s1',name:'Aarav Mehta',roll:1},{id:'s2',name:'Diya Sharma',roll:2},{id:'s3',name:'Ishaan Gupta',roll:3},{id:'s4',name:'Kavya Reddy',roll:4},{id:'s5',name:'Lakshmi Nair',roll:5},{id:'s6',name:'Manav Joshi',roll:6},{id:'s7',name:'Nisha Patel',roll:7},{id:'s8',name:'Om Prakash',roll:8},{id:'s9',name:'Priya Singh',roll:9},{id:'s10',name:'Rahul Verma',roll:10}],
+      c2:[{id:'s11',name:'Ananya Das',roll:1},{id:'s12',name:'Bharat Kumar',roll:2},{id:'s13',name:'Chitra Iyer',roll:3},{id:'s14',name:'Deepak Rao',roll:4},{id:'s15',name:'Ekta Mishra',roll:5},{id:'s16',name:'Farhan Ali',roll:6},{id:'s17',name:'Geeta Thakur',roll:7},{id:'s18',name:'Harsh Pandey',roll:8}],
+      c3:[{id:'s19',name:'Aditi Saxena',roll:1},{id:'s20',name:'Bala Suresh',roll:2},{id:'s21',name:'Chandan Mehra',roll:3},{id:'s22',name:'Divya Kapoor',roll:4},{id:'s23',name:'Esha Tiwari',roll:5},{id:'s24',name:'Faisal Sheikh',roll:6}],
+      c4:[{id:'s25',name:'Gauri Bhatt',roll:1},{id:'s26',name:'Hari Om',roll:2},{id:'s27',name:'Isha Malhotra',roll:3},{id:'s28',name:'Jayesh Patil',roll:4},{id:'s29',name:'Kiara Bose',roll:5}],
+      c5:[{id:'s30',name:'Leela Devi',roll:1},{id:'s31',name:'Mohan Lal',roll:2},{id:'s32',name:'Neha Agarwal',roll:3},{id:'s33',name:'Ojas Chauhan',roll:4},{id:'s34',name:'Pooja Yadav',roll:5},{id:'s35',name:'Quasar Mirza',roll:6},{id:'s36',name:'Ritu Chopra',roll:7}],
+      c6:[{id:'s37',name:'Sahil Khanna',roll:1},{id:'s38',name:'Tanvi Desai',roll:2},{id:'s39',name:'Uma Shankar',roll:3},{id:'s40',name:'Vikram Sethi',roll:4}]
+    },
+    sunrise: {
+      c1:[{id:'s1',name:'Aiden Park',roll:1},{id:'s2',name:'Bella Kim',roll:2},{id:'s3',name:'Carlos Tan',roll:3},{id:'s4',name:'Dana Wu',roll:4},{id:'s5',name:'Ethan Ng',roll:5}],
+      c2:[{id:'s6',name:'Fiona Lim',roll:1},{id:'s7',name:'George Ho',roll:2},{id:'s8',name:'Hannah Yeo',roll:3},{id:'s9',name:'Ian Chua',roll:4}],
+      c3:[{id:'s10',name:'Julia Tay',roll:1},{id:'s11',name:'Kevin Ong',roll:2},{id:'s12',name:'Laura Sim',roll:3}]
+    },
+    stmarys: {
+      c1:[{id:'s1',name:'Anna Joseph',roll:1},{id:'s2',name:'Ben Thomas',roll:2},{id:'s3',name:'Clara D\'Souza',roll:3},{id:'s4',name:'David Mathew',roll:4},{id:'s5',name:'Eva Fernandes',roll:5},{id:'s6',name:'Felix George',roll:6}],
+      c2:[{id:'s7',name:'Grace Paul',roll:1},{id:'s8',name:'Henry Jacob',roll:2},{id:'s9',name:'Iris Kurian',roll:3},{id:'s10',name:'Jack Varghese',roll:4}],
+      c3:[{id:'s11',name:'Kiran Philip',roll:1},{id:'s12',name:'Lily Simon',roll:2},{id:'s13',name:'Mark Abraham',roll:3}]
+    }
+  },
+  attendance: {},
+  teachers: {
+    greenwood:[{id:'t1',name:'Mrs. Sharma',email:'sharma@greenwood.edu',classes:['c1']},{id:'t2',name:'Mr. Patel',email:'patel@greenwood.edu',classes:['c2']},{id:'t3',name:'Ms. Gupta',email:'gupta@greenwood.edu',classes:['c3']},{id:'t4',name:'Mr. Singh',email:'singh@greenwood.edu',classes:['c4']},{id:'t5',name:'Mrs. Khan',email:'khan@greenwood.edu',classes:['c5']},{id:'t6',name:'Mr. Rao',email:'rao@greenwood.edu',classes:['c6']}],
+    sunrise:[{id:'t1',name:'Ms. Lee',email:'lee@sunrise.edu',classes:['c1']},{id:'t2',name:'Mr. Chen',email:'chen@sunrise.edu',classes:['c2']},{id:'t3',name:'Mrs. Wang',email:'wang@sunrise.edu',classes:['c3']}],
+    stmarys:[{id:'t1',name:'Sr. Mary',email:'mary@stmarys.edu',classes:['c1']},{id:'t2',name:'Mr. Thomas',email:'thomas@stmarys.edu',classes:['c2']},{id:'t3',name:'Mrs. Joseph',email:'joseph@stmarys.edu',classes:['c3']}]
+  },
+
+  // ── RECYCLE BIN ────────────────────────────────────────────
+  // Each entry: { id, type ('student'|'class'|'teacher'), school,
+  //               payload (the full original object),
+  //               context (extra restore info, e.g. classId for students),
+  //               trashedAt (ISO string), deletedBy }
+  trash: []
+};
+
+// Auto-expiry: items permanently purge after 30 days
+const TRASH_TTL_DAYS = 30;
+
+// ============================================================
+//  HISTORY (for attendance generation)
+// ============================================================
+function generateHistory() {
+  const today = new Date();
+  for (const school of Object.keys(DB.schools)) {
+    DB.attendance[school] = DB.attendance[school] || {};
+    for (const cls of DB.classes[school]) {
+      const students = DB.students[school][cls.id] || [];
+      for (let d = 1; d <= 28; d++) {
+        const date = new Date(today.getFullYear(), today.getMonth(), d);
+        if (date > today) break;
+        if (date.getDay() === 0) continue;
+        const key = dateKey(date);
+        DB.attendance[school][cls.id] = DB.attendance[school][cls.id] || {};
+        DB.attendance[school][cls.id][key] = {};
+        for (const st of students) {
+          const r = Math.random();
+          DB.attendance[school][cls.id][key][st.id] = r < 0.85 ? 'P' : (r < 0.93 ? 'A' : 'L');
+        }
+      }
+    }
+  }
+}
+generateHistory();
+
+// ============================================================
+//  STATE
+// ============================================================
+let state = {
+  school: null, role: null, page: 'dashboard', sidebarOpen: false,
+  trashFilter: 'all',
+  userName: null, userEmail: null
+};
+let lastUndoEntry = null;
+let undoTimer = null;
+
+// ============================================================
+//  UTILITIES
+// ============================================================
+function dateKey(d) {
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+}
+function todayKey() { return dateKey(new Date()); }
+function formatDate(k) {
+  const [y,m,d] = k.split('-');
+  const months=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  return `${parseInt(d)} ${months[parseInt(m)-1]} ${y}`;
+}
+function timeAgo(isoStr) {
+  const diff = Date.now() - new Date(isoStr).getTime();
+  const mins = Math.floor(diff/60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins/60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs/24)}d ago`;
+}
+function daysUntilExpiry(isoStr) {
+  const trashedAt = new Date(isoStr).getTime();
+  const expiresAt = trashedAt + TRASH_TTL_DAYS * 86400000;
+  return Math.max(0, Math.ceil((expiresAt - Date.now()) / 86400000));
+}
+
+// ============================================================
+//  AUTH MODULE
+//  In-memory users. Each user: { email, password, role, school, name }
+//  role:   'admin' | 'teacher'
+//  school: 'greenwood' | 'sunrise' | 'stmarys'
+// ============================================================
+const AUTH = {
+
+  // ── User Registry ────────────────────────────────────────
+  users: [
+    // ── Greenwood Academy ──────────────────────────────────
+    { email: 'admin@greenwood.edu',   password: 'Admin@123',   role: 'admin',   school: 'greenwood', name: 'Dr. Kapoor'    },
+    { email: 'sharma@greenwood.edu',  password: 'Sharma@pass', role: 'teacher', school: 'greenwood', name: 'Mrs. Sharma'   },
+    { email: 'patel@greenwood.edu',   password: 'Patel@pass',  role: 'teacher', school: 'greenwood', name: 'Mr. Patel'     },
+    { email: 'gupta@greenwood.edu',   password: 'Gupta@pass',  role: 'teacher', school: 'greenwood', name: 'Ms. Gupta'     },
+    { email: 'singh@greenwood.edu',   password: 'Singh@pass',  role: 'teacher', school: 'greenwood', name: 'Mr. Singh'     },
+    { email: 'khan@greenwood.edu',    password: 'Khan@pass',   role: 'teacher', school: 'greenwood', name: 'Mrs. Khan'     },
+    { email: 'rao@greenwood.edu',     password: 'Rao@pass',    role: 'teacher', school: 'greenwood', name: 'Mr. Rao'       },
+    // ── Sunrise International ──────────────────────────────
+    { email: 'admin@sunrise.edu',     password: 'Admin@123',   role: 'admin',   school: 'sunrise',   name: 'Ms. Priya'     },
+    { email: 'lee@sunrise.edu',       password: 'Lee@pass',    role: 'teacher', school: 'sunrise',   name: 'Ms. Lee'       },
+    { email: 'chen@sunrise.edu',      password: 'Chen@pass',   role: 'teacher', school: 'sunrise',   name: 'Mr. Chen'      },
+    { email: 'wang@sunrise.edu',      password: 'Wang@pass',   role: 'teacher', school: 'sunrise',   name: 'Mrs. Wang'     },
+    // ── St. Mary's School ──────────────────────────────────
+    { email: 'admin@stmarys.edu',     password: 'Admin@123',   role: 'admin',   school: 'stmarys',   name: 'Sr. Principal' },
+    { email: 'mary@stmarys.edu',      password: 'Mary@pass',   role: 'teacher', school: 'stmarys',   name: 'Sr. Mary'      },
+    { email: 'thomas@stmarys.edu',    password: 'Thomas@pass', role: 'teacher', school: 'stmarys',   name: 'Mr. Thomas'    },
+    { email: 'joseph@stmarys.edu',    password: 'Joseph@pass', role: 'teacher', school: 'stmarys',   name: 'Mrs. Joseph'   },
+  ],
+
+  // ── Permission Map ───────────────────────────────────────
+  // Defines which pages each role can access.
+  permissions: {
+    admin:   ['dashboard', 'attendance', 'reports', 'classes', 'students', 'teachers', 'trash', 'settings'],
+    teacher: ['dashboard', 'attendance', 'reports'],
+  },
+
+  // ── Validate credentials ─────────────────────────────────
+  // Returns { ok: true, user } or { ok: false, field, message }
+  validate(email, password, school) {
+    if (!email.trim())    return { ok: false, field: 'email',    message: 'Please enter your email address.' };
+    if (!password.trim()) return { ok: false, field: 'password', message: 'Please enter your password.' };
+
+    const emailLower = email.trim().toLowerCase();
+
+    // Check email exists at all
+    const byEmail = this.users.find(u => u.email === emailLower);
+    if (!byEmail) return { ok: false, field: 'email', message: 'No account found with that email address.' };
+
+    // Check password
+    if (byEmail.password !== password) return { ok: false, field: 'password', message: 'Incorrect password. Please try again.' };
+
+    // Check school matches
+    if (byEmail.school !== school) {
+      const expectedSchool = DB.schools[byEmail.school]?.name || byEmail.school;
+      return { ok: false, field: 'school', message: `This account belongs to <strong>${expectedSchool}</strong>, not the selected school.` };
+    }
+
+    return { ok: true, user: byEmail };
+  },
+
+  // ── Can user access a given page? ────────────────────────
+  canAccess(role, page) {
+    return (this.permissions[role] || []).includes(page);
+  },
+
+  // ── Apply nav visibility based on role ───────────────────
+  applyNavPermissions(role) {
+    // Admin-only nav items (Classes, Students, Teachers, Trash, Settings sections)
+    document.querySelectorAll('.admin-only').forEach(el => {
+      el.style.display = role === 'admin' ? '' : 'none';
+    });
+    // Ensure first available nav item is visible/active for teachers
+    if (role === 'teacher') {
+      const first = document.querySelector('.nav-item[data-page="dashboard"]');
+      if (first) first.classList.add('active');
+    }
+  },
+
+  // ── Intercept unauthorized navigation ────────────────────
+  guardNavigation(role, page) {
+    if (!this.canAccess(role, page)) {
+      toast('You do not have permission to access that page.', 'error');
+      return false;
+    }
+    return true;
+  }
+};
+
+// ── Quick-login helper buttons (populated on page load) ───
+function buildQuickLogins() {
+  const container = document.getElementById('quickLogins');
+  if (!container) return;
+  // Show one admin + one teacher per school currently selected
+  const shortcuts = [
+    { label: '👔 Admin (Greenwood)',  email: 'admin@greenwood.edu',  password: 'Admin@123',   school: 'greenwood' },
+    { label: '👩‍🏫 Teacher (Greenwood)', email: 'sharma@greenwood.edu', password: 'Sharma@pass', school: 'greenwood' },
+    { label: '👔 Admin (Sunrise)',    email: 'admin@sunrise.edu',    password: 'Admin@123',   school: 'sunrise'   },
+    { label: '👩‍🏫 Teacher (Sunrise)',   email: 'lee@sunrise.edu',      password: 'Lee@pass',    school: 'sunrise'   },
+  ];
+  container.innerHTML = shortcuts.map(s => `
+    <button onclick="quickFill('${s.email}','${s.password}','${s.school}')"
+      style="text-align:left;padding:6px 10px;font-size:11px;font-weight:600;
+             border:1.5px solid var(--gray-200);border-radius:7px;background:#fff;
+             cursor:pointer;color:var(--gray-600);transition:.15s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"
+      onmouseover="this.style.borderColor='var(--primary-light)';this.style.color='var(--primary)'"
+      onmouseout="this.style.borderColor='var(--gray-200)';this.style.color='var(--gray-600)'">
+      ${s.label}
+    </button>`).join('');
+}
+function quickFill(email, password, school) {
+  document.getElementById('loginEmail').value   = email;
+  document.getElementById('loginPass').value    = password;
+  document.getElementById('loginSchool').value  = school;
+  clearLoginError();
+  document.getElementById('loginEmail').focus();
+}
+
+// ── Error display helpers ─────────────────────────────────
+function showLoginError(message, field) {
+  const box = document.getElementById('loginError');
+  box.innerHTML = '⚠️ ' + message;
+  box.className = 'login-error error show';
+  // Highlight the offending field
+  ['loginEmail', 'loginPass', 'loginSchool'].forEach(id => {
+    document.getElementById(id)?.classList.remove('field-error');
+  });
+  if (field === 'email')    document.getElementById('loginEmail')?.classList.add('field-error');
+  if (field === 'password') document.getElementById('loginPass')?.classList.add('field-error');
+  if (field === 'school')   document.getElementById('loginSchool')?.classList.add('field-error');
+  // Shake the card
+  const card = document.querySelector('.login-card');
+  card.classList.remove('shake');
+  void card.offsetWidth; // reflow to restart animation
+  card.classList.add('shake');
+  setTimeout(() => card.classList.remove('shake'), 500);
+}
+function clearLoginError() {
+  const box = document.getElementById('loginError');
+  if (box) { box.className = 'login-error'; box.textContent = ''; }
+  ['loginEmail', 'loginPass', 'loginSchool'].forEach(id => {
+    document.getElementById(id)?.classList.remove('field-error');
+  });
+}
+
+// ── doLogin: validates credentials, grants access ─────────
+function doLogin() {
+  const email    = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPass').value;
+  const school   = document.getElementById('loginSchool').value;
+
+  // Loading state
+  const btn = document.getElementById('loginBtn');
+  btn.disabled = true;
+  btn.classList.add('loading');
+  btn.textContent = 'Signing in…';
+
+  // Simulate async (keeps UX honest; replace setTimeout with fetch() for real backend)
+  setTimeout(() => {
+    btn.disabled = false;
+    btn.classList.remove('loading');
+    btn.textContent = '🔐 Sign In';
+
+    const result = AUTH.validate(email, password, school);
+
+    if (!result.ok) {
+      showLoginError(result.message, result.field);
+      return;
+    }
+
+    // ── SUCCESS ──────────────────────────────────────────
+    const { user } = result;
+    const s = DB.schools[school];
+
+    // Persist session in state
+    state.school   = school;
+    state.role     = user.role;
+    state.userName = user.name;
+    state.userEmail = user.email;
+
+    // Update topbar
+    document.getElementById('schoolName').textContent = s.name;
+    document.getElementById('schoolSub').textContent  = s.subdomain;
+    document.getElementById('schoolIcon').textContent = s.icon;
+    document.getElementById('schoolIcon').style.background = s.color + '22';
+    document.getElementById('userAvatar').textContent = user.role === 'admin' ? '👔' : '👩‍🏫';
+    document.getElementById('userName').textContent   = user.name;
+
+    // Apply nav permissions
+    AUTH.applyNavPermissions(user.role);
+
+    // Switch screens
+    clearLoginError();
+    document.getElementById('loginScreen').classList.add('hidden');
+    document.getElementById('app').classList.add('active');
+
+    updateTrashBadge();
+    toast(`Welcome back, ${user.name}! 👋`, 'success');
+    navigate('dashboard', document.querySelector('.nav-item[data-page="dashboard"]'));
+  }, 320); // small artificial delay for UX polish
+}
+
+// ── doLogout: clear session, return to login screen ───────
+function doLogout() {
+  state.school    = null;
+  state.role      = null;
+  state.userName  = null;
+  state.userEmail = null;
+  // Clear sensitive fields
+  document.getElementById('loginPass').value = '';
+  clearLoginError();
+  document.getElementById('loginScreen').classList.remove('hidden');
+  document.getElementById('app').classList.remove('active');
+}
+
+
+// ============================================================
+//  NAV
+// ============================================================
+function navigate(page, el) {
+  // Guard: block unauthorized page access
+  if (state.role && !AUTH.guardNavigation(state.role, page)) return;
+  state.page = page;
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  if (el) el.classList.add('active');
+  if (state.sidebarOpen) toggleSidebar();
+  renderPage(page);
+}
+function toggleSidebar() {
+  state.sidebarOpen = !state.sidebarOpen;
+  document.getElementById('sidebar').classList.toggle('open', state.sidebarOpen);
+  document.getElementById('overlayBg').classList.toggle('show', state.sidebarOpen);
+}
+
+// ============================================================
+//  TOAST
+// ============================================================
+function toast(msg, type='success') {
+  const c = document.getElementById('toastContainer');
+  const t = document.createElement('div');
+  t.className = 'toast toast-' + type;
+  t.innerHTML = (type==='success' ? '✅' : type==='restore' ? '♻️' : '❌') + ' ' + msg;
+  c.appendChild(t);
+  setTimeout(() => { t.style.opacity='0'; setTimeout(()=>t.remove(),300); }, 2500);
+}
+
+// ============================================================
+//  MODAL
+// ============================================================
+function openModal(html) {
+  document.getElementById('modalContent').innerHTML = html;
+  document.getElementById('modalOverlay').classList.add('show');
+}
+function closeModal() { document.getElementById('modalOverlay').classList.remove('show'); }
+
+// ============================================================
+//  UNDO SNACKBAR
+// ============================================================
+function showUndo(msg, entry) {
+  lastUndoEntry = entry;
+  document.getElementById('undoMsg').textContent = msg;
+  const snack = document.getElementById('undoSnack');
+  snack.classList.add('show');
+  clearTimeout(undoTimer);
+  undoTimer = setTimeout(() => {
+    snack.classList.remove('show');
+    lastUndoEntry = null;
+  }, 5000);
+}
+function undoLastTrash() {
+  if (!lastUndoEntry) return;
+  clearTimeout(undoTimer);
+  document.getElementById('undoSnack').classList.remove('show');
+  TrashBin.restore(lastUndoEntry.id);
+  lastUndoEntry = null;
+}
+
+// ============================================================
+//  TRASH BIN MODULE
+// ============================================================
+const TrashBin = {
+
+  // ── Data API ──────────────────────────────────────────────
+
+  /** Soft-delete: remove from live collection → push to trash */
+  softDelete(type, id, school, context = {}) {
+    let payload = null;
+
+    if (type === 'student') {
+      const arr = DB.students[school][context.classId];
+      const idx = arr.findIndex(x => x.id === id);
+      if (idx === -1) return;
+      payload = arr.splice(idx, 1)[0];
+
+    } else if (type === 'class') {
+      const idx = DB.classes[school].findIndex(x => x.id === id);
+      if (idx === -1) return;
+      payload = DB.classes[school].splice(idx, 1)[0];
+      // Snapshot students in that class as well
+      context.orphanedStudents = DB.students[school][id] || [];
+      delete DB.students[school][id];
+
+    } else if (type === 'teacher') {
+      const idx = DB.teachers[school].findIndex(x => x.id === id);
+      if (idx === -1) return;
+      payload = DB.teachers[school].splice(idx, 1)[0];
+    }
+
+    if (!payload) return;
+
+    const entry = {
+      id: 'trash_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
+      type, school, payload, context,
+      trashedAt: new Date().toISOString(),
+      deletedBy: state.role || 'admin'
+    };
+
+    DB.trash.push(entry);
+    this._purgeExpired();
+    updateTrashBadge();
+    return entry;
+  },
+
+  /** Restore: move item back to its original collection */
+  restore(trashId) {
+    const idx = DB.trash.findIndex(x => x.id === trashId);
+    if (idx === -1) return false;
+    const entry = DB.trash.splice(idx, 1)[0];
+    const { type, school, payload, context } = entry;
+
+    if (type === 'student') {
+      if (!DB.students[school][context.classId]) DB.students[school][context.classId] = [];
+      DB.students[school][context.classId].push(payload);
+      DB.students[school][context.classId].sort((a,b) => a.roll - b.roll);
+
+    } else if (type === 'class') {
+      DB.classes[school].push(payload);
+      DB.students[school][payload.id] = context.orphanedStudents || [];
+
+    } else if (type === 'teacher') {
+      DB.teachers[school].push(payload);
+    }
+
+    updateTrashBadge();
+    return true;
+  },
+
+  /** Permanent delete: remove from trash entirely */
+  permanentDelete(trashId) {
+    const idx = DB.trash.findIndex(x => x.id === trashId);
+    if (idx === -1) return false;
+    DB.trash.splice(idx, 1);
+    updateTrashBadge();
+    return true;
+  },
+
+  /** Empty all items for current school */
+  emptySchoolTrash(school) {
+    DB.trash = DB.trash.filter(x => x.school !== school);
+    updateTrashBadge();
+  },
+
+  /** Get items for school (filtered + sorted newest first) */
+  getItems(school, type = 'all') {
+    this._purgeExpired();
+    return DB.trash
+      .filter(x => x.school === school && (type === 'all' || x.type === type))
+      .sort((a, b) => new Date(b.trashedAt) - new Date(a.trashedAt));
+  },
+
+  /** Auto-purge items older than TTL */
+  _purgeExpired() {
+    const cutoff = Date.now() - TRASH_TTL_DAYS * 86400000;
+    DB.trash = DB.trash.filter(x => new Date(x.trashedAt).getTime() > cutoff);
+  }
+};
+
+// ============================================================
+//  TRASH BADGE
+// ============================================================
+function updateTrashBadge() {
+  if (!state.school) return;
+  const count = TrashBin.getItems(state.school).length;
+  const badge = document.getElementById('trashCountBadge');
+  if (!badge) return;
+  badge.textContent = count > 99 ? '99+' : count;
+  badge.classList.toggle('visible', count > 0);
+}
+
+// ============================================================
+//  RENDER PAGES
+// ============================================================
+function renderPage(page) {
+  const c = document.getElementById('content');
+  switch(page) {
+    case 'dashboard':  c.innerHTML = renderDashboard(); break;
+    case 'attendance': c.innerHTML = renderAttendance(); initAttendance(); break;
+    case 'reports':    c.innerHTML = renderReports(); initReports(); break;
+    case 'classes':    c.innerHTML = renderClasses(); break;
+    case 'students':   c.innerHTML = renderStudents(); initStudentsPage(); break;
+    case 'teachers':   c.innerHTML = renderTeachers(); break;
+    case 'trash':      c.innerHTML = renderTrashPage(); break;
+    case 'settings':   c.innerHTML = renderSettings(); break;
+  }
+}
+
+// ============================================================
+//  DASHBOARD
+// ============================================================
+function renderDashboard() {
+  const s = state.school;
+  const classes = DB.classes[s];
+  let totalStudents=0, presentToday=0, absentToday=0, lateToday=0;
+  const tk = todayKey();
+  for (const cls of classes) {
+    const sts = DB.students[s][cls.id] || [];
+    totalStudents += sts.length;
+    const att = (DB.attendance[s]?.[cls.id]?.[tk]) || {};
+    for (const st of sts) {
+      if (att[st.id]==='P') presentToday++;
+      else if (att[st.id]==='A') absentToday++;
+      else if (att[st.id]==='L') lateToday++;
+    }
+  }
+  const marked = presentToday+absentToday+lateToday;
+  const completionPct = totalStudents > 0 ? Math.round((marked/totalStudents)*100) : 0;
+  const trashCount = TrashBin.getItems(s).length;
+
+  let classRows = '';
+  for (const cls of classes) {
+    const sts = DB.students[s][cls.id] || [];
+    const att = (DB.attendance[s]?.[cls.id]?.[tk]) || {};
+    let p=0,a=0,l=0;
+    for (const st of sts) {
+      if(att[st.id]==='P')p++;else if(att[st.id]==='A')a++;else if(att[st.id]==='L')l++;
+    }
+    const done=p+a+l, total=sts.length;
+    const pctC = total>0 ? Math.round((done/total)*100) : 0;
+    classRows += `<tr>
+      <td><strong>${cls.name} - ${cls.section}</strong></td>
+      <td>${cls.teacher}</td><td>${total}</td>
+      <td><span class="badge badge-green">${p}</span></td>
+      <td><span class="badge badge-red">${a}</span></td>
+      <td><span class="badge badge-yellow">${l}</span></td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <div class="progress-bar" style="flex:1;min-width:60px">
+            <div class="progress-fill" style="width:${pctC}%;background:${pctC===100?'var(--success)':pctC>0?'var(--warning)':'var(--gray-300)'}"></div>
+          </div>
+          <span style="font-size:11px;font-weight:600;color:${pctC===100?'var(--success)':'var(--gray-500)'}">${pctC}%</span>
+        </div>
+      </td>
+    </tr>`;
+  }
+
+  const trashAlert = trashCount > 0 ? `
+    <div style="background:var(--trash-bg);border:1.5px solid var(--trash-light);border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:12px;margin-bottom:20px;cursor:pointer" onclick="navigate('trash',document.querySelector('[data-page=trash]'))">
+      <span style="font-size:22px">🗑️</span>
+      <div style="flex:1">
+        <strong style="color:var(--trash);font-size:13px">${trashCount} item${trashCount!==1?'s':''} in Recycle Bin</strong>
+        <div style="font-size:11px;color:var(--gray-500);margin-top:2px">Click to review, restore, or permanently delete</div>
+      </div>
+      <span style="font-size:11px;color:var(--trash);font-weight:600">View →</span>
+    </div>` : '';
+
+  return `
+    <div style="margin-bottom:12px"><h2 style="font-size:20px;font-weight:800">📊 Dashboard</h2>
+    <p style="font-size:13px;color:var(--gray-500)">${formatDate(todayKey())} · ${DB.schools[s].name}</p></div>
+    ${trashAlert}
+    <div class="stats-row">
+      <div class="stat-card"><div class="stat-icon">🏛️</div><div class="stat-value">${classes.length}</div><div class="stat-label">Classes</div></div>
+      <div class="stat-card"><div class="stat-icon">🎒</div><div class="stat-value">${totalStudents}</div><div class="stat-label">Students</div></div>
+      <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-value" style="color:var(--success)">${presentToday}</div><div class="stat-label">Present Today</div></div>
+      <div class="stat-card"><div class="stat-icon">❌</div><div class="stat-value" style="color:var(--danger)">${absentToday}</div><div class="stat-label">Absent Today</div></div>
+      <div class="stat-card"><div class="stat-icon">⏰</div><div class="stat-value" style="color:var(--warning)">${lateToday}</div><div class="stat-label">Late Today</div></div>
+      <div class="stat-card"><div class="stat-icon">📋</div><div class="stat-value">${completionPct}%</div><div class="stat-label">Completion</div></div>
+    </div>
+    <div class="card">
+      <div class="card-header"><h3>Today's Class-wise Status</h3></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Class</th><th>Teacher</th><th>Total</th><th>Present</th><th>Absent</th><th>Late</th><th>Progress</th></tr></thead>
+          <tbody>${classRows}</tbody>
+        </table>
+      </div>
+    </div>`;
+}
+
+// ============================================================
+//  ATTENDANCE
+// ============================================================
+function renderAttendance() {
+  const s = state.school;
+  const classes = DB.classes[s];
+  let opts = classes.map(c=>`<option value="${c.id}">${c.name} - ${c.section}</option>`).join('');
+  return `
+    <div style="margin-bottom:12px"><h2 style="font-size:20px;font-weight:800">✅ Mark Attendance</h2></div>
+    <div class="card">
+      <div class="attendance-controls">
+        <select id="attClass" onchange="loadAttendance()">${opts}</select>
+        <input type="date" id="attDate" value="${todayKey()}" onchange="loadAttendance()">
+      </div>
+      <div class="bulk-bar">
+        <span>Quick:</span>
+        <button class="btn btn-xs btn-success" onclick="bulkMark('P')">✅ All Present</button>
+        <button class="btn btn-xs btn-danger" onclick="bulkMark('A')">❌ All Absent</button>
+        <button class="btn btn-xs btn-outline" onclick="bulkMark('')">↩️ Reset</button>
+        <div style="flex:1"></div>
+        <button class="btn btn-sm btn-primary" onclick="saveAttendance()">💾 Save</button>
+      </div>
+      <div class="student-list" id="attList"></div>
+      <div style="margin-top:16px;text-align:right">
+        <button class="btn btn-primary" onclick="saveAttendance()">💾 Save Attendance</button>
+      </div>
+    </div>`;
+}
+function initAttendance() { loadAttendance(); }
+function loadAttendance() {
+  const s=state.school, clsId=document.getElementById('attClass').value;
+  const date=document.getElementById('attDate').value;
+  const students=DB.students[s][clsId]||[];
+  const att=DB.attendance[s]?.[clsId]?.[date]||{};
+  const list=document.getElementById('attList');
+  if (!students.length) {
+    list.innerHTML='<div class="empty-state"><div class="empty-icon">📭</div><p>No students in this class</p></div>';
+    return;
+  }
+  list.innerHTML=students.map(st=>{
+    const v=att[st.id]||'';
+    return `<div class="student-row" id="row-${st.id}">
+      <span class="snum">${st.roll}</span><span class="sname">${st.name}</span>
+      <div class="status-btns">
+        <button class="status-btn ${v==='P'?'present':''}" onclick="markOne('${st.id}','P',this)" title="Present">✅</button>
+        <button class="status-btn ${v==='L'?'late':''}"    onclick="markOne('${st.id}','L',this)" title="Late">⏰</button>
+        <button class="status-btn ${v==='A'?'absent':''}"  onclick="markOne('${st.id}','A',this)" title="Absent">❌</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function markOne(sid, status, btn) {
+  const row=btn.closest('.student-row');
+  row.querySelectorAll('.status-btn').forEach(b=>b.className='status-btn');
+  if(status==='P')btn.classList.add('present');
+  else if(status==='A')btn.classList.add('absent');
+  else if(status==='L')btn.classList.add('late');
+}
+function bulkMark(status) {
+  document.querySelectorAll('.student-row').forEach(row=>{
+    row.querySelectorAll('.status-btn').forEach(b=>b.className='status-btn');
+    if(status==='P')row.querySelectorAll('.status-btn')[0].classList.add('present');
+    else if(status==='A')row.querySelectorAll('.status-btn')[2].classList.add('absent');
+  });
+}
+function saveAttendance() {
+  const s=state.school, clsId=document.getElementById('attClass').value;
+  const date=document.getElementById('attDate').value;
+  const students=DB.students[s][clsId]||[];
+  if(!DB.attendance[s])DB.attendance[s]={};
+  if(!DB.attendance[s][clsId])DB.attendance[s][clsId]={};
+  if(!DB.attendance[s][clsId][date])DB.attendance[s][clsId][date]={};
+  const rows=document.querySelectorAll('.student-row');
+  let count=0;
+  rows.forEach((row,i)=>{
+    const st=students[i], btns=row.querySelectorAll('.status-btn');
+    let v='';
+    if(btns[0].classList.contains('present'))v='P';
+    else if(btns[1].classList.contains('late'))v='L';
+    else if(btns[2].classList.contains('absent'))v='A';
+    if(v){DB.attendance[s][clsId][date][st.id]=v;count++;}
+  });
+  toast(`Attendance saved! ${count}/${students.length} marked.`);
+  rows.forEach(r=>{r.classList.add('save-flash');setTimeout(()=>r.classList.remove('save-flash'),500);});
+}
+
+// ============================================================
+//  REPORTS
+// ============================================================
+function renderReports() {
+  const s=state.school, classes=DB.classes[s];
+  let opts=classes.map(c=>`<option value="${c.id}">${c.name} - ${c.section}</option>`).join('');
+  const now=new Date();
+  const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  let mOpts=months.map((m,i)=>`<option value="${i}" ${i===now.getMonth()?'selected':''}>${m}</option>`).join('');
+  return `
+    <div style="margin-bottom:12px"><h2 style="font-size:20px;font-weight:800">📈 Reports</h2></div>
+    <div class="card">
+      <div class="attendance-controls">
+        <select id="repClass" onchange="loadReport()">${opts}</select>
+        <select id="repMonth" onchange="loadReport()">${mOpts}</select>
+        <select id="repYear"  onchange="loadReport()"><option value="${now.getFullYear()}">${now.getFullYear()}</option></select>
+        <button class="btn btn-sm btn-outline" onclick="exportCSV()">📥 Export CSV</button>
+      </div>
+      <div class="tabs">
+        <div class="tab active" onclick="switchReportTab('summary',this)">Summary</div>
+        <div class="tab" onclick="switchReportTab('detail',this)">Detail Grid</div>
+      </div>
+      <div id="reportContent"></div>
+    </div>`;
+}
+function initReports(){loadReport();}
+let reportTab='summary';
+function switchReportTab(tab,el){reportTab=tab;document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));el.classList.add('active');loadReport();}
+function loadReport(){
+  const s=state.school,clsId=document.getElementById('repClass').value;
+  const month=parseInt(document.getElementById('repMonth').value);
+  const year=parseInt(document.getElementById('repYear').value);
+  const students=DB.students[s][clsId]||[];
+  const attData=DB.attendance[s]?.[clsId]||{};
+  const daysInMonth=new Date(year,month+1,0).getDate();
+  const container=document.getElementById('reportContent');
+  if(reportTab==='summary'){
+    let rows='';
+    for(const st of students){
+      let p=0,a=0,l=0,total=0;
+      for(let d=1;d<=daysInMonth;d++){
+        const dt=new Date(year,month,d);
+        if(dt>new Date())break;if(dt.getDay()===0)continue;
+        const k=dateKey(dt),v=attData[k]?.[st.id];
+        total++;if(v==='P')p++;else if(v==='A')a++;else if(v==='L')l++;
+      }
+      const pct=total>0?Math.round(((p+l)/total)*100):0;
+      rows+=`<tr><td>${st.roll}</td><td>${st.name}</td>
+        <td><span class="badge badge-green">${p}</span></td>
+        <td><span class="badge badge-red">${a}</span></td>
+        <td><span class="badge badge-yellow">${l}</span></td>
+        <td><strong style="color:${pct>=75?'var(--success)':pct>=50?'var(--warning)':'var(--danger)'}">${pct}%</strong></td></tr>`;
+    }
+    container.innerHTML=`<div class="table-wrap"><table><thead><tr><th>Roll</th><th>Name</th><th>Present</th><th>Absent</th><th>Late</th><th>%</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  } else {
+    let header='<th>Roll</th><th>Name</th>';
+    const dayNums=[];
+    for(let d=1;d<=daysInMonth;d++){
+      const dt=new Date(year,month,d);if(dt.getDay()===0)continue;
+      header+=`<th style="text-align:center;min-width:32px">${d}</th>`;dayNums.push(d);
+    }
+    header+='<th>%</th>';
+    let rows='';
+    for(const st of students){
+      let p=0,total=0;
+      let cells=`<td>${st.roll}</td><td style="white-space:nowrap">${st.name}</td>`;
+      for(const d of dayNums){
+        const k=dateKey(new Date(year,month,d)),v=attData[k]?.[st.id];
+        total++;
+        if(v==='P'){p++;cells+=`<td style="text-align:center"><span class="badge badge-green">P</span></td>`;}
+        else if(v==='A'){cells+=`<td style="text-align:center"><span class="badge badge-red">A</span></td>`;}
+        else if(v==='L'){p++;cells+=`<td style="text-align:center"><span class="badge badge-yellow">L</span></td>`;}
+        else{cells+=`<td style="text-align:center;color:var(--gray-300)">-</td>`;}
+      }
+      cells+=`<td><strong>${total>0?Math.round((p/total)*100):0}%</strong></td>`;
+      rows+=`<tr>${cells}</tr>`;
+    }
+    container.innerHTML=`<div class="table-wrap"><table style="font-size:11px"><thead><tr>${header}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  }
+}
+function exportCSV(){
+  const s=state.school,clsId=document.getElementById('repClass').value;
+  const month=parseInt(document.getElementById('repMonth').value);
+  const year=parseInt(document.getElementById('repYear').value);
+  const students=DB.students[s][clsId]||[];
+  const attData=DB.attendance[s]?.[clsId]||{};
+  const daysInMonth=new Date(year,month+1,0).getDate();
+  let csv='Roll,Name',dayNums=[];
+  for(let d=1;d<=daysInMonth;d++){if(new Date(year,month,d).getDay()===0)continue;csv+=','+d;dayNums.push(d);}
+  csv+=',Percentage\n';
+  for(const st of students){
+    let p=0,total=0;csv+=st.roll+',"'+st.name+'"';
+    for(const d of dayNums){
+      const k=dateKey(new Date(year,month,d)),v=attData[k]?.[st.id]||'-';
+      if(v==='P'||v==='L')p++;total++;csv+=','+v;
+    }
+    csv+=','+(total>0?Math.round((p/total)*100)+'%':'-')+'\n';
+  }
+  const blob=new Blob([csv],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=`attendance_${clsId}_${year}_${month+1}.csv`;a.click();
+  URL.revokeObjectURL(url);toast('CSV exported!');
+}
+
+// ============================================================
+//  CLASSES  (soft-delete enabled)
+// ============================================================
+function renderClasses() {
+  const s=state.school, classes=DB.classes[s];
+  let rows=classes.map(c=>{
+    const count=(DB.students[s][c.id]||[]).length;
+    return `<tr id="cls-row-${c.id}">
+      <td><strong>${c.name}</strong></td><td>${c.section}</td><td>${c.teacher}</td><td>${count}</td>
+      <td>
+        <button class="btn btn-xs btn-outline" onclick="editClass('${c.id}')">✏️</button>
+        <button class="btn btn-xs btn-danger"  onclick="softDeleteClass('${c.id}')">🗑️</button>
+      </td>
+    </tr>`;
+  }).join('');
+  return `
+    <div style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <h2 style="font-size:20px;font-weight:800">🏛️ Classes</h2>
+      <button class="btn btn-primary" onclick="addClassModal()">➕ Add Class</button>
+    </div>
+    <div class="card">
+      <div class="table-wrap"><table>
+        <thead><tr><th>Class</th><th>Section</th><th>Teacher</th><th>Students</th><th>Actions</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+    </div>`;
+}
+function softDeleteClass(id) {
+  const s=state.school, cls=DB.classes[s].find(c=>c.id===id);
+  if (!cls) return;
+  const studentCount=(DB.students[s][id]||[]).length;
+  const msg = studentCount > 0
+    ? `Delete <strong>${cls.name} - ${cls.section}</strong>?<br><br><span style="color:var(--warning)">⚠️ This will also move <strong>${studentCount} student${studentCount!==1?'s':''}</strong> to the Recycle Bin.</span>`
+    : `Move <strong>${cls.name} - ${cls.section}</strong> to Recycle Bin?`;
+
+  openModal(`
+    <h3>🗑️ Move to Recycle Bin</h3>
+    <p style="font-size:13px;color:var(--gray-600);line-height:1.6">${msg}</p>
+    <p style="font-size:12px;color:var(--gray-400);margin-top:8px">You can restore it from the Recycle Bin within ${TRASH_TTL_DAYS} days.</p>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-danger" onclick="confirmSoftDeleteClass('${id}')">🗑️ Move to Bin</button>
+    </div>
+  `);
+}
+function confirmSoftDeleteClass(id) {
+  closeModal();
+  const s=state.school, cls=DB.classes[s].find(c=>c.id===id);
+  if (!cls) return;
+  const label = `${cls.name} - ${cls.section}`;
+  // Animate row out
+  const row = document.getElementById(`cls-row-${id}`);
+  if (row) {
+    row.classList.add('trashing');
+    setTimeout(() => {
+      const entry = TrashBin.softDelete('class', id, s);
+      renderPage('classes');
+      updateTrashBadge();
+      toast(`${label} moved to Recycle Bin`, 'success');
+      showUndo(`"${label}" moved to Recycle Bin`, entry);
+    }, 450);
+  } else {
+    const entry = TrashBin.softDelete('class', id, s);
+    renderPage('classes');
+    updateTrashBadge();
+    toast(`${label} moved to Recycle Bin`);
+    showUndo(`"${label}" moved to Recycle Bin`, entry);
+  }
+}
+function addClassModal(){
+  const s=state.school, teachers=DB.teachers[s];
+  let tOpts=teachers.map(t=>`<option value="${t.name}">${t.name}</option>`).join('');
+  openModal(`
+    <h3>➕ Add New Class</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Class Name</label><input id="mcName" placeholder="e.g. Class 6"></div>
+      <div class="form-group"><label>Section</label><input id="mcSection" placeholder="e.g. A"></div>
+      <div class="form-group full"><label>Teacher</label><select id="mcTeacher">${tOpts}</select></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="addClass()">Add Class</button>
+    </div>
+  `);
+}
+function addClass(){
+  const s=state.school;
+  const name=document.getElementById('mcName').value.trim();
+  const section=document.getElementById('mcSection').value.trim();
+  const teacher=document.getElementById('mcTeacher').value;
+  if(!name)return toast('Class name required','error');
+  const id='c'+Date.now();
+  DB.classes[s].push({id,name,section,teacher});
+  DB.students[s][id]=[];
+  closeModal();toast('Class added!');renderPage('classes');
+}
+function editClass(id){
+  const s=state.school, cls=DB.classes[s].find(c=>c.id===id);
+  const teachers=DB.teachers[s];
+  let tOpts=teachers.map(t=>`<option value="${t.name}" ${t.name===cls.teacher?'selected':''}>${t.name}</option>`).join('');
+  openModal(`
+    <h3>✏️ Edit Class</h3>
+    <div class="form-grid">
+      <div class="form-group"><label>Class Name</label><input id="mcName" value="${cls.name}"></div>
+      <div class="form-group"><label>Section</label><input id="mcSection" value="${cls.section}"></div>
+      <div class="form-group full"><label>Teacher</label><select id="mcTeacher">${tOpts}</select></div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveClass('${id}')">Save</button>
+    </div>
+  `);
+}
+function saveClass(id){
+  const s=state.school, cls=DB.classes[s].find(c=>c.id===id);
+  cls.name=document.getElementById('mcName').value.trim();
+  cls.section=document.getElementById('mcSection').value.trim();
+  cls.teacher=document.getElementById('mcTeacher').value;
+  closeModal();toast('Class updated!');renderPage('classes');
+}
+
+// ============================================================
+//  STUDENTS (soft-delete enabled)
+// ============================================================
+function renderStudents(){
+  const s=state.school, classes=DB.classes[s];
+  let opts=classes.map(c=>`<option value="${c.id}">${c.name} - ${c.section}</option>`).join('');
+  return `
+    <div style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <h2 style="font-size:20px;font-weight:800">🎒 Students</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <select id="stuClass" onchange="loadStudentsList()" style="padding:8px 12px;border:1.5px solid var(--gray-200);border-radius:8px;font-size:13px">${opts}</select>
+        <button class="btn btn-primary btn-sm" onclick="addStudentModal()">➕ Add Student</button>
+      </div>
+    </div>
+    <div class="card"><div class="table-wrap" id="studentsTableWrap"></div></div>`;
+}
+function initStudentsPage(){loadStudentsList();}
+function loadStudentsList(){
+  const s=state.school, clsId=document.getElementById('stuClass').value;
+  const students=DB.students[s][clsId]||[];
+  if(!students.length){
+    document.getElementById('studentsTableWrap').innerHTML='<div class="empty-state"><div class="empty-icon">📭</div><p>No students yet. Add one!</p></div>';
+    return;
+  }
+  let rows=students.map(st=>`<tr id="stu-row-${st.id}">
+    <td>${st.roll}</td><td><strong>${st.name}</strong></td>
+    <td>
+      <button class="btn btn-xs btn-outline" onclick="editStudent('${clsId}','${st.id}')">✏️</button>
+      <button class="btn btn-xs btn-danger"  onclick="softDeleteStudent('${clsId}','${st.id}')">🗑️</button>
+    </td>
+  </tr>`).join('');
+  document.getElementById('studentsTableWrap').innerHTML=`<table>
+    <thead><tr><th>Roll</th><th>Name</th><th>Actions</th></tr></thead>
+    <tbody>${rows}</tbody>
+  </table>`;
+}
+function softDeleteStudent(clsId, sid) {
+  const s=state.school, st=DB.students[s][clsId]?.find(x=>x.id===sid);
+  if(!st)return;
+  const row=document.getElementById(`stu-row-${sid}`);
+  if(row){
+    row.classList.add('trashing');
+    setTimeout(()=>{
+      const entry=TrashBin.softDelete('student',sid,s,{classId:clsId});
+      loadStudentsList();
+      updateTrashBadge();
+      toast(`${st.name} moved to Recycle Bin`);
+      showUndo(`"${st.name}" moved to Recycle Bin`, entry);
+    },450);
+  } else {
+    const entry=TrashBin.softDelete('student',sid,s,{classId:clsId});
+    loadStudentsList();
+    updateTrashBadge();
+    toast(`${st.name} moved to Recycle Bin`);
+    showUndo(`"${st.name}" moved to Recycle Bin`, entry);
+  }
+}
+function addStudentModal(){
+  const clsId=document.getElementById('stuClass').value;
+  openModal(`
+    <h3>➕ Add Student</h3>
+    <div class="form-group"><label>Full Name</label><input id="msName" placeholder="e.g. Ravi Kumar"></div>
+    <div class="form-group"><label>Roll Number</label><input id="msRoll" type="number" placeholder="e.g. 11"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="addStudent('${clsId}')">Add</button>
+    </div>
+  `);
+}
+function addStudent(clsId){
+  const s=state.school;
+  const name=document.getElementById('msName').value.trim();
+  const roll=parseInt(document.getElementById('msRoll').value);
+  if(!name||!roll)return toast('Fill all fields','error');
+  const id='s'+Date.now();
+  DB.students[s][clsId].push({id,name,roll});
+  DB.students[s][clsId].sort((a,b)=>a.roll-b.roll);
+  closeModal();toast('Student added!');loadStudentsList();
+}
+function editStudent(clsId,sid){
+  const s=state.school, st=DB.students[s][clsId].find(x=>x.id===sid);
+  openModal(`
+    <h3>✏️ Edit Student</h3>
+    <div class="form-group"><label>Full Name</label><input id="msName" value="${st.name}"></div>
+    <div class="form-group"><label>Roll Number</label><input id="msRoll" type="number" value="${st.roll}"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveStudent('${clsId}','${sid}')">Save</button>
+    </div>
+  `);
+}
+function saveStudent(clsId,sid){
+  const s=state.school, st=DB.students[s][clsId].find(x=>x.id===sid);
+  st.name=document.getElementById('msName').value.trim();
+  st.roll=parseInt(document.getElementById('msRoll').value);
+  DB.students[s][clsId].sort((a,b)=>a.roll-b.roll);
+  closeModal();toast('Student updated!');loadStudentsList();
+}
+
+// ============================================================
+//  TEACHERS (soft-delete enabled)
+// ============================================================
+function renderTeachers(){
+  const s=state.school, teachers=DB.teachers[s];
+  let rows=teachers.map(t=>`<tr id="tch-row-${t.id}">
+    <td>👩‍🏫</td><td><strong>${t.name}</strong></td><td>${t.email}</td>
+    <td>${t.classes.map(cid=>{const c=DB.classes[s].find(x=>x.id===cid);return c?c.name+'-'+c.section:cid;}).join(', ')}</td>
+    <td>
+      <button class="btn btn-xs btn-outline" onclick="editTeacher('${t.id}')">✏️</button>
+      <button class="btn btn-xs btn-danger"  onclick="softDeleteTeacher('${t.id}')">🗑️</button>
+    </td>
+  </tr>`).join('');
+  return `
+    <div style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+      <h2 style="font-size:20px;font-weight:800">👩‍🏫 Teachers</h2>
+      <button class="btn btn-primary" onclick="addTeacherModal()">➕ Add Teacher</button>
+    </div>
+    <div class="card">
+      <div class="table-wrap"><table>
+        <thead><tr><th></th><th>Name</th><th>Email</th><th>Classes</th><th>Actions</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+    </div>`;
+}
+function softDeleteTeacher(tid){
+  const s=state.school, t=DB.teachers[s].find(x=>x.id===tid);
+  if(!t)return;
+  const row=document.getElementById(`tch-row-${tid}`);
+  if(row){
+    row.classList.add('trashing');
+    setTimeout(()=>{
+      const entry=TrashBin.softDelete('teacher',tid,s);
+      renderPage('teachers');
+      updateTrashBadge();
+      toast(`${t.name} moved to Recycle Bin`);
+      showUndo(`"${t.name}" moved to Recycle Bin`, entry);
+    },450);
+  } else {
+    const entry=TrashBin.softDelete('teacher',tid,s);
+    renderPage('teachers');updateTrashBadge();
+    toast(`${t.name} moved to Recycle Bin`);
+    showUndo(`"${t.name}" moved to Recycle Bin`, entry);
+  }
+}
+function addTeacherModal(){
+  openModal(`
+    <h3>➕ Add Teacher</h3>
+    <div class="form-group"><label>Full Name</label><input id="mtName" placeholder="e.g. Mrs. Verma"></div>
+    <div class="form-group"><label>Email</label><input id="mtEmail" placeholder="e.g. verma@school.edu"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="addTeacher()">Add</button>
+    </div>
+  `);
+}
+function addTeacher(){
+  const s=state.school;
+  const name=document.getElementById('mtName').value.trim();
+  const email=document.getElementById('mtEmail').value.trim();
+  if(!name)return toast('Name required','error');
+  DB.teachers[s].push({id:'t'+Date.now(),name,email,classes:[]});
+  closeModal();toast('Teacher added!');renderPage('teachers');
+}
+function editTeacher(tid){
+  const s=state.school, t=DB.teachers[s].find(x=>x.id===tid);
+  openModal(`
+    <h3>✏️ Edit Teacher</h3>
+    <div class="form-group"><label>Full Name</label><input id="mtName" value="${t.name}"></div>
+    <div class="form-group"><label>Email</label><input id="mtEmail" value="${t.email}"></div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTeacher('${tid}')">Save</button>
+    </div>
+  `);
+}
+function saveTeacher(tid){
+  const s=state.school, t=DB.teachers[s].find(x=>x.id===tid);
+  t.name=document.getElementById('mtName').value.trim();
+  t.email=document.getElementById('mtEmail').value.trim();
+  closeModal();toast('Teacher updated!');renderPage('teachers');
+}
+
+// ============================================================
+//  ♻️ RECYCLE BIN PAGE
+// ============================================================
+const typeConfig = {
+  student: { icon: '🎒', label: 'Student',  color: 'var(--primary)' },
+  class:   { icon: '🏛️', label: 'Class',    color: 'var(--success)' },
+  teacher: { icon: '👩‍🏫', label: 'Teacher', color: 'var(--warning)' }
+};
+
+function renderTrashPage() {
+  const s = state.school;
+  const items = TrashBin.getItems(s, state.trashFilter);
+  const all   = TrashBin.getItems(s);
+  const byType = { student: TrashBin.getItems(s,'student').length,
+                   class:   TrashBin.getItems(s,'class').length,
+                   teacher: TrashBin.getItems(s,'teacher').length };
+
+  const filters = ['all','student','class','teacher'].map(f=>`
+    <button class="trash-filter-btn ${state.trashFilter===f?'active':''}" onclick="setTrashFilter('${f}')">
+      ${f==='all'?'All ('+all.length+')':typeConfig[f].icon+' '+typeConfig[f].label+'s ('+byType[f]+')'}
+    </button>`).join('');
+
+  const emptyTrashBtn = all.length > 0
+    ? `<button class="btn btn-danger btn-sm" onclick="confirmEmptyTrash()">🗑️ Empty Bin</button>` : '';
+
+  let itemsHtml = '';
+  if (items.length === 0) {
+    itemsHtml = `
+      <div class="trash-empty">
+        <div class="trash-empty-icon">🗑️</div>
+        <h3>Recycle Bin is empty</h3>
+        <p>${state.trashFilter==='all' ? 'No deleted items here.' : 'No '+state.trashFilter+'s in the bin.'}</p>
+      </div>`;
+  } else {
+    itemsHtml = items.map(entry => {
+      const cfg = typeConfig[entry.type];
+      const daysLeft = daysUntilExpiry(entry.trashedAt);
+      let expiryClass = 'safe', expiryIcon = '🟢';
+      if (daysLeft <= 3) { expiryClass='critical'; expiryIcon='🔴'; }
+      else if (daysLeft <= 7) { expiryClass='warn'; expiryIcon='🟡'; }
+
+      let metaLine = '';
+      if (entry.type === 'student') {
+        const cls = DB.classes[s].find(c=>c.id===entry.context?.classId);
+        metaLine = cls ? `Class: ${cls.name} - ${cls.section}` : 'Original class not found';
+      } else if (entry.type === 'class') {
+        const count = (entry.context?.orphanedStudents||[]).length;
+        metaLine = `${count} student${count!==1?'s':''} included`;
+      } else if (entry.type === 'teacher') {
+        metaLine = entry.payload.email || '';
+      }
+
+      return `
+        <div class="trash-item" id="titem-${entry.id}">
+          <div class="trash-item-icon" style="background:${cfg.color}22">${cfg.icon}</div>
+          <div class="trash-item-info">
+            <div class="trash-item-name">${entry.payload.name}</div>
+            <div class="trash-item-meta">
+              <span class="badge badge-purple" style="margin-right:4px">${cfg.label}</span>
+              ${metaLine ? `<span style="margin-right:8px">${metaLine}</span>` : ''}
+              <span style="margin-right:8px">Deleted ${timeAgo(entry.trashedAt)} by ${entry.deletedBy}</span>
+              <span class="expiry-pill ${expiryClass}">${expiryIcon} ${daysLeft}d left</span>
+            </div>
+          </div>
+          <div class="trash-item-actions">
+            <button class="btn btn-xs btn-trash" onclick="restoreItem('${entry.id}')">♻️ Restore</button>
+            <button class="btn btn-xs btn-danger" onclick="confirmPermDelete('${entry.id}')">🗑️ Delete</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  return `
+    <div class="trash-header-bar">
+      <div class="trash-title">
+        <span style="font-size:28px">🗑️</span>
+        <div>
+          <h2>Recycle Bin</h2>
+          <div class="subtitle">Items are permanently deleted after ${TRASH_TTL_DAYS} days</div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        ${emptyTrashBtn}
+      </div>
+    </div>
+
+    ${all.length > 0 ? `
+    <div class="card" style="padding:14px 16px;margin-bottom:16px">
+      <div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">
+        <span style="font-size:13px;color:var(--gray-600)"><strong>${all.length}</strong> item${all.length!==1?'s':''} in bin</span>
+        <div style="display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--gray-500)">
+          ${byType.student>0?`<span>🎒 ${byType.student} student${byType.student!==1?'s':''}</span>`:''}
+          ${byType.class>0?`<span>🏛️ ${byType.class} class${byType.class!==1?'es':''}</span>`:''}
+          ${byType.teacher>0?`<span>👩‍🏫 ${byType.teacher} teacher${byType.teacher!==1?'s':''}</span>`:''}
+        </div>
+      </div>
+    </div>` : ''}
+
+    <div class="trash-filter-bar">${filters}</div>
+    <div id="trashItemsList">${itemsHtml}</div>`;
+}
+
+function setTrashFilter(f) {
+  state.trashFilter = f;
+  renderPage('trash');
+}
+
+function restoreItem(trashId) {
+  const entry = DB.trash.find(x => x.id === trashId);
+  if (!entry) return;
+  const name = entry.payload.name;
+  const cfg  = typeConfig[entry.type];
+
+  // Check if class restore target still exists (for students)
+  if (entry.type === 'student') {
+    const classExists = DB.classes[state.school].some(c => c.id === entry.context?.classId);
+    if (!classExists) {
+      openModal(`
+        <h3 style="color:var(--warning)">⚠️ Class Not Found</h3>
+        <p style="font-size:13px;color:var(--gray-600);line-height:1.6">
+          The original class for <strong>${name}</strong> no longer exists or is also in the Recycle Bin.
+        </p>
+        <p style="font-size:12px;color:var(--gray-400);margin-top:8px">
+          Restore the class first, then restore this student.
+        </p>
+        <div class="modal-actions">
+          <button class="btn btn-outline" onclick="closeModal()">OK</button>
+        </div>
+      `);
+      return;
+    }
+  }
+
+  // Animate item out, then restore
+  const el = document.getElementById(`titem-${trashId}`);
+  if (el) el.style.transition='opacity .3s,transform .3s';
+  if (el) { el.style.opacity='0'; el.style.transform='translateX(-20px)'; }
+
+  setTimeout(() => {
+    TrashBin.restore(trashId);
+    updateTrashBadge();
+    toast(`${cfg.icon} ${name} restored successfully`, 'restore');
+    renderPage('trash');
+  }, el ? 300 : 0);
+}
+
+function confirmPermDelete(trashId) {
+  const entry = DB.trash.find(x => x.id === trashId);
+  if (!entry) return;
+  const cfg = typeConfig[entry.type];
+  openModal(`
+    <h3 class="danger-modal" style="color:var(--danger)">⚠️ Permanently Delete</h3>
+    <p style="font-size:13px;color:var(--gray-600);line-height:1.6">
+      Are you sure you want to permanently delete <strong>${entry.payload.name}</strong>?
+    </p>
+    <p style="font-size:13px;color:var(--danger);margin-top:8px;font-weight:600">
+      This action cannot be undone. The item will be gone forever.
+    </p>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-danger" onclick="permDeleteConfirmed('${trashId}')">🗑️ Delete Forever</button>
+    </div>
+  `);
+}
+function permDeleteConfirmed(trashId) {
+  const entry = DB.trash.find(x => x.id === trashId);
+  const name = entry?.payload?.name || 'Item';
+  closeModal();
+  const el = document.getElementById(`titem-${trashId}`);
+  if (el) { el.style.transition='opacity .3s,transform .3s'; el.style.opacity='0'; el.style.transform='scale(.9)'; }
+  setTimeout(() => {
+    TrashBin.permanentDelete(trashId);
+    updateTrashBadge();
+    toast(`${name} permanently deleted`, 'error');
+    renderPage('trash');
+  }, el ? 300 : 0);
+}
+
+function confirmEmptyTrash() {
+  const s = state.school;
+  const count = TrashBin.getItems(s).length;
+  openModal(`
+    <h3 style="color:var(--danger)">🗑️ Empty Recycle Bin</h3>
+    <p style="font-size:13px;color:var(--gray-600);line-height:1.6">
+      Permanently delete all <strong>${count} item${count!==1?'s':''}</strong> in the Recycle Bin for <strong>${DB.schools[s].name}</strong>?
+    </p>
+    <p style="font-size:13px;color:var(--danger);margin-top:8px;font-weight:600">
+      This cannot be undone.
+    </p>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-danger" onclick="emptyTrashConfirmed()">🗑️ Empty All</button>
+    </div>
+  `);
+}
+function emptyTrashConfirmed() {
+  const s = state.school;
+  TrashBin.emptySchoolTrash(s);
+  closeModal();
+  updateTrashBadge();
+  toast('Recycle Bin emptied', 'error');
+  renderPage('trash');
+}
+
+// ============================================================
+//  SETTINGS
+// ============================================================
+function renderSettings(){
+  const s=state.school, sch=DB.schools[s];
+  return `
+    <div style="margin-bottom:12px"><h2 style="font-size:20px;font-weight:800">⚙️ School Settings</h2></div>
+    <div class="card">
+      <div class="form-grid">
+        <div class="form-group"><label>School Name</label><input id="setName" value="${sch.name}"></div>
+        <div class="form-group"><label>Subdomain</label><input value="${sch.subdomain}" disabled style="background:var(--gray-100)"></div>
+        <div class="form-group"><label>Icon Emoji</label><input id="setIcon" value="${sch.icon}" maxlength="2"></div>
+        <div class="form-group"><label>Brand Color</label><input id="setColor" type="color" value="${sch.color}" style="height:38px;padding:4px"></div>
+      </div>
+      <div style="margin-top:12px">
+        <button class="btn btn-primary" onclick="saveSettings()">💾 Save Settings</button>
+      </div>
+    </div>
+    <div class="card" style="margin-top:16px">
+      <h3 style="margin-bottom:12px">📊 School Statistics</h3>
+      <div class="stats-row">
+        <div class="stat-card"><div class="stat-icon">🏛️</div><div class="stat-value">${DB.classes[s].length}</div><div class="stat-label">Total Classes</div></div>
+        <div class="stat-card"><div class="stat-icon">🎒</div><div class="stat-value">${Object.values(DB.students[s]).reduce((a,b)=>a+b.length,0)}</div><div class="stat-label">Total Students</div></div>
+        <div class="stat-card"><div class="stat-icon">👩‍🏫</div><div class="stat-value">${DB.teachers[s].length}</div><div class="stat-label">Total Teachers</div></div>
+        <div class="stat-card"><div class="stat-icon">🗑️</div><div class="stat-value" style="color:var(--trash)">${TrashBin.getItems(s).length}</div><div class="stat-label">In Recycle Bin</div></div>
+      </div>
+    </div>`;
+}
+function saveSettings(){
+  const s=state.school;
+  DB.schools[s].name=document.getElementById('setName').value.trim();
+  DB.schools[s].icon=document.getElementById('setIcon').value;
+  DB.schools[s].color=document.getElementById('setColor').value;
+  document.getElementById('schoolName').textContent=DB.schools[s].name;
+  document.getElementById('schoolIcon').textContent=DB.schools[s].icon;
+  toast('Settings saved!');
+}
+
+// ── Initialize quick-login shortcuts on page load ─────────
+buildQuickLogins();
+
+</script>
+</body>
+</html>
